@@ -23,8 +23,13 @@ footer .chosen{background:#ffeb65;border-color:#fff;box-shadow:0 5px #ea8300,0 0
 #win{position:fixed;inset:0;background:#03346e88;display:none;align-items:center;justify-content:center;flex-direction:column;gap:4vh}
 #win canvas{height:34vh;max-width:45vw;object-fit:contain}#next{border-radius:100px;background:#ffdd34;padding:.45em 1em;font-size:min(5vh,7vw)}
 @media(max-width:520px){header h1{display:none}#score{font-size:3.6vw}}
-#music{font-size:min(3.2vh,4.2vw)}</style>
-<canvas id=sea></canvas><header><h1>Schatz<b>insel</b></h1><div id=score><span id=level></span><span id=stars></span></div><button id=hint aria-pressed=false aria-label="Nächstes Feld zeigen">💡</button><button id=reset aria-label="Insel neu starten">↻</button><button id=music aria-label="Musik umschalten">▶♫</button></header>
+#music{font-size:min(3.2vh,4.2vw)}#score{position:relative;cursor:pointer;white-space:nowrap;min-height:42px}
+#score:after{content:'▾';color:#167cbb}
+#islands{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:18px;touch-action:manipulation}
+#score:focus-within{outline:3px solid #ffdc38}
+@media(max-width:600px){header h1{display:none}}
+</style>
+<canvas id=sea></canvas><header><h1>Schatz<b>insel</b></h1><div id=score><select id=islands aria-label="Insel auswählen"></select><span id=level></span><span id=stars></span></div><button id=hint aria-pressed=false aria-label="Nächstes Feld zeigen">💡</button><button id=reset aria-label="Insel neu starten">↻</button><button id=music aria-label="Musik umschalten">▶♫</button></header>
 <main><canvas id=field aria-label="Labyrinth zur Schatztruhe. Tippe für einen Schritt."></canvas></main><footer aria-label="Figur wechseln"></footer>
 <div id=win><h1>Schatz <b>gefunden!</b></h1><canvas width=400 height=400 id=prize></canvas><button id=next>Weiter ▶</button></div>
 <script>
@@ -62,12 +67,87 @@ const maps=[
 ['S#....T','.#.###.','.*.#...','##.#.##','...*...'],
 ['..#...T','.#..#.#','.*.##..','.##..#.','..S#.*.'],
 ['T..#..*','##.#.#.','...#.#.','.###.#.','..*..#S']];
-maps.unshift(['##...##','#..#..#','S.*..*T','##.#.##','...#...']);let round=0,n=1,m,x,y,tx,ty,items,got,won=false,fromX,fromY,start=-500,help=false,hintCell=null,tall=false,cols,rows,layer=document.createElement('canvas'),W,H;
+maps.unshift(['##...##','#..#..#','S.*..*T','##.#.##','...#...']);
+// Each layout has a unique path to the treasure. Stars on side paths are optional.
+maps.push(
+[".#.#.....",".#.#.####","..*..#.#T","##.#.#.#.","...#*....",".#.###.#.","S#.#*..#."],
+[".#...#...",".###.###.","..*......","##.###.##","...#..*#T",".#.###.#.","S#.#*...."],
+["T#.#....*",".#.#.####","....*#.#S","####.#.#.",".....#...","####.#.##","......*.."],
+["T#*#.#..S",".#.#.#.##","...#*....","##.#.#.#.","..*#.#.#.","##.#.####","........."],
+["S#*#.#.#T",".#.#.#.#.",".#.....#.",".#.###.#.","..*#..*..",".#.#.#.#.",".#.#.#.#."],
+["..S#.#.#T",".###.#.#.","...#..*#.",".###.#.#.","..*..#...","##.#.#.##","*..#.#..."],
+[".#.......",".#.#.###.","..*#*..#*",".###.####","...#.....",".#.#.#.##",".#S#.#..T"],
+["...#*#.#.","##.#.#.#.","*....#...",".###.#.#.","...#..*#.","##.#.#.#.","S..#.#.#T"],
+["...#*#....S","##.#.###.##","...#.#.....",".#.#.###.##",".#*..#.#...",".#.#.#.#.##","T#.#....*.."],
+["...#.#.....","##.#.#.#.##","....*..#*..",".###.#.###.",".#...#*#...","##.#.###.#.","T..#...#S#."],
+["T#S........",".#######.##",".#.#....*..",".#.###.###.","...#.....#.","##.#.######","*.*........"],
+[".#T..#.#S#.",".###.#.#.#.",".....#.#...","##.###.###.","..*#.#..*..","##.#.#.#.##","*......#..."],
+["*#.......#.",".###.#.###.","..*..#..*..",".#####.#.##","....S#.#...",".#.###.###.",".#.#...#T.."],
+["*#...#.#.#S",".#.#.#.#.#.","..*#..*#...",".###.#.#.##","...#.#.....",".#.###.###.",".#..T#.#..."],
+["T..#.#*....","##.#.#.#.##","...#...#...","##.#.###.#.","...#...#.#.","##.#.#####.","*...*....#S"],
+["....*....#T","####.#.###.",".#...#.#...",".#.#.#.###.","...#.#..*#.",".#.#####.#.","S#*#......."],
+["*.......*..","##.#####.#.","....*#...#.","####.###.##",".......#...",".#.#######.",".#....T#S.."],
+[".#...#.#S#.",".#.#.#.#.#.",".#*#...#...",".#.#.#.###.","...#*#*....",".#####.#.#.","....T#.#.#."],
+["S..#*....#.","##.###.#.#.",".....#T#...","##.#######.","...#...#..*",".#.#.#.#.#.",".#..*#...#."],
+["..*..#...#*","##.#.#.#.#.","...#...#*..","##.#######.","S#...#.....",".#.#.###.##","...#.#T...."],
+[".....#T....",".#.#####.##","S#...#.....","####.#####.",".#..*#*#*..",".#.###.#.##","..........."],
+["*#.......#S",".###.###.#.","....*#.#...",".#####.###.",".#.......#.",".#.###.####","..*..#....T"],
+[".....#..T#.","##.#.#.###.","..*#...#S..",".#########.","...#*......","##.#####.##","....*......"],
+[".#.#.#.......",".#.#.#.#.####","....*..#.....",".#####.###.##","...#*..#.....",".#.###.#.#.##",".#.#.#.#.#...","##.#.###.#.#.","......S#*#.#T"],
+["...#.#*#S#.#T","##.#.#.#.#.#.",".#.......#...",".###.#####.##",".......#.#.#.","##.#####.#.#.","*..#.....#...","##.###.#.#.#.","......*#...#."],
+["*#.#...#.#..S",".#.#.###.#.##",".....#...#...",".###.#.#####.",".#.......#...",".#####.###.##","..T#....*#...",".###.###.#.#.","*#...#.....#."],
+[".........#S..","####.###.###.",".#.....#.#...",".#.#.#######.","...#*....#...",".###.#.#.#.#.","...#*#*#...#.",".#.#####.###.",".#....T#...#."],
+["............*","##.###.###.##",".#..T#*#.....",".###########.",".........#..*",".###.#.###.##","..S#.#.......","####.###.####",".......#....."],
+[".#..*..#.#*#.",".#.#.###.#.#.","...#.......#.","##.#.#.#.#.#.","...#.#.#.#...",".#######.###.",".#....T#.#...",".###.#####.##",".......#S...*"],
+["*..#.......#.","##.###.#.#.#.","S#.....#.#..*",".#.###.#.###.","....*#.#.#...","######.###.##","T..#.#.#.....","##.#.###.####","............."],
+["...#.#.#...#.",".###.#.#.###.","............*",".#.#########.",".#...#S#...#.",".#####.###.#.","...#...#.....",".#.#.###.###.","*#T#.......#*"],
+["*#T..#...#*#.",".###.###.#.#.",".....#.......",".###.#.###.##","...#.#...#...","##.#####.#.##",".#.#..*..#...",".#.#.#.#.#.##",".....#.#.#..S"],
+["..S#.........",".#####.#.####",".#....*#.....",".###.#.###.##",".#...#.#.....",".#.#####.####",".#....*#.....",".#.#####.###.",".....#*..#T.."],
+[".......#*..#.",".#####.###.#.",".....#.#.....","##.###.###.#.",".#...#T#...#.",".#.#####.###.",".....#...#...",".###.#.#.#.#.","..*#*..#.#S#."],
+["*....#......*","##.#.###.#.##","...#...#.#...",".#.###.#.###.",".#...#T#..S#.",".#.#########.",".#.....#.#...",".#.#.###.#.##",".#.#....*...."],
+[".#S.........*",".#######.####","..T#.#.#.#...",".###.#.#.#.#.",".#...#.....#.",".#.#.#######.","...#.....#...",".#.###.#.#.#.","*#.#...#..*#."],
+["......*....#.","######.###.#.",".........#...",".###.#.#####.","...#*#.#.....","##.#####.###.","T#....*#...#.",".###.#####.##",".....#S......"],
+[".......#.....","##.###.#.#.#.",".#...#*#.#.#.",".#.###.#.###.","....*#...#...",".#.#######.##",".#...#S......",".#.#.########","*#.#........T"],
+["...#.#....T#...","##.#.###.###.##",".......#.......",".#.###########.",".#.....#...#...","##.#.###.###.#.",".#.#.......#.#.",".#.#.#.###.#.##","...#.#.#...#...",".###.#####.###.","S#*....#*...*.."],
+["T#.#.......#...",".#.###.###.#.#.",".#.....#.....#.",".#.#######.####","...#*..#.......","######.#####.#.",".#.....#....*#.",".#.###.#.###.#.","...#.......#.#.",".#####.#.######","....S#.#......*"],
+["*..#...#...#...","##.###.###.#.#.",".#.....#.....#.",".#.###.###.#.##","...#*.....*#.#.",".###########.#.","...#S#...#...#.","##.#.#.#.#.#.#.","T#.#...#...#...",".#.###.###.###.",".....#.#.....#."],
+["...#.#.#.#.....",".#.#.#.#.#.####","T#.......#...#.","########.#.#.#.",".....#*....#...",".#.#####.#.###.","S#.#...#.#.#..*","##.###.#.###.#.",".......#...#.#*",".#####.#####.##","...#..........."],
+["..T#*#...#.#S..",".###.#.###.###.",".....#....*#...","##.###.###.#.##","...#*....#.#...",".#####.###.###.",".........#.#...",".#.###.#.#.###.",".#...#.#.#.#...",".#.#######.#.##",".#.#..........."],
+[".#...#.....#...",".###.#.#.#.###.",".#...#T#*#.....",".#.#########.##","...........#...",".###.#.#.###.##","...#.#.#..S#...",".#.#########.#.",".#.....#*..#*#.",".#.#.#.#.#.###.",".#.#.#...#....."],
+["...#T..#S......","##.###.#####.#.",".#.#...#.#...#.",".#.#.###.#.####",".....#*#.#.....",".#.###.#.#.#.##",".#.#*#*..#.#...",".###.#.#.###.#.","...#...#...#.#.","##.#.###.###.#.",".......#.....#."],
+["......*#.....#*",".###.###.###.#.",".#.#.......#T#.",".#.###.#######.",".#.....#.#.....",".#######.#.#.##",".#*..#...#.#...",".#.#.#.###.#.#.","...#...#.#.#.#.",".###.#.#.#.###.",".#...#.......#S"],
+["...........#T#.",".#####.###.#.#.",".#.#.....#.#...",".#.#.#########.","...#..*....#...","##.###.###.#.##","...#...#*..#.#.","##.#.#####.#.#.","S#.#.....#*#...",".#.#.###.###.##","...#...#......."],
+["......S#.....#.",".#.#######.###.",".#...#*#...#...",".#####.#.#.#.#.",".......#.#...#T","##.#.###.######",".#.#.#.#.....#.",".#.###.#####.#.","...#....*#.#.#.",".###.#.#.#.#.#.",".....#*#......."],
+[".......#.......",".###.#####.###.","...#.#*#...#.#.",".###.#.#.###.#.","..T#.#.#S#.#...","####.#.###.#.##","...#.#.#...#...","##.#.#.#.#####.",".....#.#...#*..",".#####.#.#####.","......*........"],
+["*....#.........","####.#.#######.",".....#.......#.","##.#.###.###.#.","...#...#*#.#*#.","##.###.###.#.#.",".....#.......#.","####.###.#.###.","T#.....#.#.#...",".###.#.###.#.##",".....#...#.#..S"],
+["S#*#...........",".#.#.###.###.##","...#..T#...#...","##.#########.##","...#...#...#...",".###.#.###.###.","...#.#...#.#...",".###.###.#.###.","...#.#.#*..#...","##.#.#.###.###.","*........#....."],
+["*#*#.#.........",".#.#.###.###.##",".....#.#...#...","##.###.###.###.",".#.....#...#...",".#.###.#.###.##",".....#*....#...","##.###########.","...#...#...#...",".###.#.#.#.###.",".....#...#S#T.."],
+["S..............","##########.###.",".........#...#*",".###.#####.####","...#.....#.....","##.#####.#####.","...#..*..#.....",".#####.###.#.#.",".#...#.....#*#.",".###.#####.###.","........T#...#."]
+)
+const themes=[
+ ['Palmenstrand','#cdff55','#62d72b','#36ab34','#118648','#fff6b8','#ffdc80'],
+ ['Korallenriff','#ffbad6','#ff6088','#db4472','#a52e56','#fff4bd','#ffd281'],
+ ['Eisbucht','#d9ffff','#61d9fa','#2ca0dd','#276eac','#fffdea','#ffe097'],
+ ['Zauberwald','#e9caff','#b583ff','#8854d9','#603aa1','#fff6df','#ffdcaa'],
+ ['Dracheninsel','#96ffca','#19c293','#05967b','#046754','#ffef91','#ffbb67']
+]
+const zone=i=>i<7?0:i<15?1:i<30?2:i<45?3:4
+const selector=$('#islands')
+maps.forEach((map,i)=>{
+ let option=document.createElement('option')
+ option.value=i
+ option.textContent=(i+1)+' · '+themes[zone(i)][0]+'  '+map[0].length+' × '+map.length
+ selector.append(option)
+})
+let round=0
+try{const saved=Number(localStorage.getItem('schatzinsel.level'));if(Number.isInteger(saved)&&maps[saved])round=saved}catch{}
+selector.onchange=()=>{round=Number(selector.value);sound();init()}
+let n=1,m,x,y,tx,ty,items,got,won=false,fromX,fromY,start=-500,help=false,hintCell=null,tall=false,cols,rows,layer=document.createElement('canvas'),W,H;
 const dirs=[[0,-1],[-1,0],[1,0],[0,1]],keys=['ArrowUp','ArrowLeft','ArrowRight','ArrowDown'];
 function cell(x,y){return m[y]?.[x]}
 function route(){
 let q=[[x,y,[]]],seen=new Set;
-for(let [u,v,path] of q){if(u===tx&&v===ty)return path;let id=u+7*v;if(seen.has(id))continue;seen.add(id);dirs.forEach(([a,b],i)=>{let z=cell(u+a,v+b);if(z&&z!='#')q.push([u+a,v+b,path.concat(i)])})}return []}
+for(let [u,v,path] of q){if(u===tx&&v===ty)return path;let id=u+m[0].length*v;if(seen.has(id))continue;seen.add(id);dirs.forEach(([a,b],i)=>{let z=cell(u+a,v+b);if(z&&z!='#')q.push([u+a,v+b,path.concat(i)])})}return []}
 function score(){
 $('#level').textContent='Insel '+(round+1);$('#stars').innerHTML='<i>'+'★'.repeat(got)+'</i>'+'★'.repeat(items.length)
 $('#hint').setAttribute('aria-pressed',String(help))
@@ -75,7 +155,10 @@ const dir=help&&!won?dirs[route()[0]]:null
 hintCell=dir?[x+dir[0],y+dir[1]]:null}
 function init(){
 start=-500;won=help=false;$('#win').style.display='none';items=[];got=0;
-m=maps[round%maps.length].map(r=>round%(maps.length*2)>=maps.length?[...r].reverse().join(''):r)
+m=maps[round]
+selector.value=String(round)
+try{localStorage.setItem('schatzinsel.level',String(round))}catch{}
+$('#next').textContent=round===maps.length-1?'Nochmal ↻':'Weiter ▶'
 m.forEach((r,j)=>[...r].forEach((z,i)=>{if(z==='S'){x=fromX=i;y=fromY=j}if(z==='T'){tx=i;ty=j}if(z==='*')items.push([i,j])}))
 let u=x,v=y,p=route();if(p.length>3&&items.length<3){p.forEach((i,j)=>{u+=dirs[i][0];v+=dirs[i][1];if(j<p.length-1&&j%3===1&&items.length<3&&!items.some(([a,b])=>a===u&&b===v))items.push([u,v])})}
 score();resize()}
@@ -87,7 +170,8 @@ function resize(){
 let s=$('#sea');s.width=innerWidth;s.height=innerHeight;c=s.getContext('2d')
 for(let i=0;i<220;i++){let u=Math.random()*s.width,v=Math.random()*s.height;c.strokeStyle='#ffffff44';c.lineWidth=3;c.beginPath();c.moveTo(u,v);c.quadraticCurveTo(u+7,v+6,u+14,v);c.quadraticCurveTo(u+21,v+6,u+28,v);c.stroke()}
 tall=field.clientHeight>field.clientWidth
-cols=tall?5:7;rows=tall?7:5
+cols=tall?m.length:m[0].length;rows=tall?m[0].length:m.length
+const [,light,shade,edge,base,sand,sand2]=themes[zone(round)]
 W=layer.width=field.width=Math.round(field.clientWidth*Math.min(devicePixelRatio,2));H=layer.height=field.height=Math.round(field.clientHeight*Math.min(devicePixelRatio,2))
 const bw=cols*100,bh=rows*100
 let sx=W/(bw+96),sy=H/(bh+99)
@@ -96,7 +180,7 @@ const transform=[sx,0,0,sy,(W-bw*sx)/2,(H-bh*sy)/2]
 c=layer.getContext('2d');c.setTransform(...transform)
 box(-35,-29,bw+70,bh+72,70,'#ffffffaa','#a0fff9',12)
 box(-26,-28,bw+52,bh+62,65,'#bf662e');box(-26,-34,bw+52,bh+55,64,'#efaa43')
-box(-26,-39,bw+52,bh+51,61,grad(-30,550,'#fff6b8','#ffdc80'),'#fff4bf',7)
+box(-26,-39,bw+52,bh+51,61,grad(-30,bh+50,sand,sand2),'#fff4bf',7)
 for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
 let u=i*100,v=j*100;
 box(u+2,v+2,96,96,21,'#fff2bd99')
@@ -105,10 +189,10 @@ if(cell(...grid(i,j))==='#'){
 box(u-1,v+2,105,99,19,'#9a552544')
 box(u,v-8,100,103,17,'#994420')
 box(u,v-13,100,102,17,'#cf742d')
-box(u-1,v-20,102,102,20,'#118648')
-box(u-1,v-28,102,101,21,grad(v-28,100,'#cdff55','#62d72b'),'#36ab34',3)
+box(u-1,v-20,102,102,20,base)
+box(u-1,v-28,102,101,21,grad(v-28,100,light,shade),edge,3)
 box(u+5,v-23,89,87,18,'#ffffff00','#e2ff8344',5)
-for(let a=0;a<3;a++){let X=u+17+(i*17+a*53)%65,Y=v-7+(j*19+a*22)%62;poly([X,Y,X-7,Y-10,X+1,Y-5,X+8,Y-14,X+5,Y],'#3cb138')}
+for(let a=0;a<3;a++){let X=u+17+(i*17+a*53)%65,Y=v-7+(j*19+a*22)%62;poly([X,Y,X-7,Y-10,X+1,Y-5,X+8,Y-14,X+5,Y],edge)}
 let X=u+23+(j*15)%55,Y=v+(i*33)%46;
 for(let a=0;a<5;a++)oval(X+Math.cos(a*1.257)*8,Y+Math.sin(a*1.257)*8,6,6,(i+j)%2?'white':'#ff699f')
 oval(X,Y,6,6,'#ffb515')
@@ -218,8 +302,8 @@ field.addEventListener('pointerdown',e=>{
  step(i-a,j-b)
 })
 for(let i=1;i<=10;i++){let b=document.createElement('button'),a=document.createElement('canvas');b.ariaLabel='Superheld '+i;a.width=a.height=200;b.append(a);$('footer').append(b);c=a.getContext('2d');hero(i,100,98,195);c=ctx;if(i===1)b.className='chosen';b.onclick=()=>{sound();tone(70+i);n=i;$('.chosen').className='';b.className='chosen'}}
-$('#reset').onclick=()=>{sound();init()};$('#next').onclick=()=>{round++;sound();init()}
-onkeydown=e=>{let i=keys.indexOf(e.key);if(i>=0){e.preventDefault();if(!e.repeat&&!won){sound();step(...dirs[i])}}}
+$('#reset').onclick=()=>{sound();init()};$('#next').onclick=()=>{round=(round+1)%maps.length;sound();init()}
+onkeydown=e=>{if(e.target===selector)return;let i=keys.indexOf(e.key);if(i>=0){e.preventDefault();if(!e.repeat&&!won){sound();step(...dirs[i])}}}
 onresize=resize;document.onvisibilitychange=()=>{if(document.hidden)quiet();else if(on&&ac)sound()}
 init();requestAnimationFrame(frame)
 if(location.protocol==="https:" && "serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});</script></html>
