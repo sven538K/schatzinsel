@@ -1,7 +1,7 @@
 <!doctype html><html lang="de"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./apple.png"><meta name="theme-color" content="#20ccdf"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Schatzinsel"><title>Schatzinsel • Numberblocks</title>
 <style>
 *{box-sizing:border-box;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-body{margin:0;height:100vh;height:100dvh;background:radial-gradient(ellipse at 40% 30%,#7ef9ed,#20ccdf 60%,#098bdb);font:900 20px ui-rounded,'Arial Rounded MT Bold',system-ui;color:white;overflow:hidden;padding:max(8px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-left)) max(4px,env(safe-area-inset-bottom));display:grid;grid-template-rows:clamp(48px,8vmin,78px) minmax(0,1fr);justify-items:center}
+body{margin:0;height:100vh;height:100dvh;background:radial-gradient(ellipse at 40% 30%,#7ef9ed,#20ccdf 60%,#098bdb);font:900 20px ui-rounded,'Arial Rounded MT Bold',system-ui;color:white;overflow:hidden;padding:max(8px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-left)) max(4px,env(safe-area-inset-bottom));display:grid;grid-template-rows:clamp(48px,8vmin,78px) minmax(0,1fr) calc(var(--tile)*1.25 + 16px);--tile:min(8.7vw,8.5vh);grid-template-columns:minmax(0,1fr);justify-items:center}
 #sea{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
 header,footer,main{width:100%;min-width:0;min-height:0;display:flex;align-items:center;justify-content:space-between}
 h1{margin:0;font-size:min(5.1vw,7.2vh);letter-spacing:-.05em;transform:rotate(-3deg);color:#fff;-webkit-text-stroke:.13em #104582;paint-order:stroke fill;text-shadow:0 .105em #104582,0 .16em #0865a5}b{color:#ffdc38}
@@ -15,23 +15,17 @@ header button{width:clamp(40px,7vmin,67px);font-size:clamp(20px,4vmin,40px)}
 header h1{font-size:min(5.2vw,5.6vmin)}
 #score{font-size:min(3.4vw,3.4vmin)}
 #field{width:100%;height:100%;min-width:0;min-height:0;cursor:pointer}
-#choose{position:relative;background:#ffdd43}
-#choose canvas{position:absolute;width:115%;height:115%;bottom:0;pointer-events:none}
-#choose:after{content:'+';position:absolute;right:-8px;bottom:-6px;background:#156ac6;color:white;border:2px solid white;border-radius:50%;font:900 18px/20px system-ui;width:20px}
 #hint[aria-pressed=true]{background:#ffde40}
-dialog{background:#087eb9;border:4px solid white;border-radius:30px;padding:3vmin;color:white;text-align:center;max-width:96vw}
-dialog::backdrop{background:#042c67ac}
-dialog button{margin:auto;min-width:44px;min-height:44px}
-footer{display:grid;grid-template-columns:repeat(5,auto);gap:4vmin 2vmin;margin:4vmin 0}
-footer button{width:min(15vw,19vh);aspect-ratio:.86;position:relative;background:linear-gradient(#fff,#bfefff)}
+footer{justify-content:center;gap:min(1vw,1.3vh)}
+footer button{width:var(--tile);height:calc(var(--tile)*1.08);position:relative;background:linear-gradient(#fff,#bfefff);border-width:clamp(1px,.28vw,3px)}
 footer canvas{position:absolute;width:116%;height:116%;bottom:0;pointer-events:none}
-footer .chosen{background:#ffeb65;border-color:#fff;box-shadow:0 5px #ea8300,0 0 0 5px #ffcf14;transform:translateY(-8%)}
+footer .chosen{background:#ffeb65;border-color:#fff;box-shadow:0 5px #ea8300,0 0 0 min(.45vw,5px) #ffcf14;transform:translateY(-8%)}
 #win{position:fixed;inset:0;background:#03346e88;display:none;align-items:center;justify-content:center;flex-direction:column;gap:4vh}
 #win canvas{height:34vh;max-width:45vw;object-fit:contain}#next{border-radius:100px;background:#ffdd34;padding:.45em 1em;font-size:min(5vh,7vw)}
 @media(max-width:520px){header h1{display:none}#score{font-size:3.6vw}}
 #music{font-size:min(3.2vh,4.2vw)}</style>
-<canvas id=sea></canvas><header><h1>Schatz<b>insel</b></h1><div id=score><span id=level></span><span id=stars></span></div><button id=choose aria-label="Figur wechseln"><canvas width=200 height=200></canvas></button><button id=hint aria-pressed=false aria-label="Nächstes Feld zeigen">💡</button><button id=reset aria-label="Insel neu starten">↻</button><button id=music aria-label="Musik umschalten">▶♫</button></header>
-<main><canvas id=field aria-label="Labyrinth zur Schatztruhe. Tippe für einen Schritt."></canvas></main><dialog id=picker aria-label="Figur auswählen">Wähle deinen Helden<footer></footer><button id=closePicker aria-label="Schließen">✕</button></dialog>
+<canvas id=sea></canvas><header><h1>Schatz<b>insel</b></h1><div id=score><span id=level></span><span id=stars></span></div><button id=hint aria-pressed=false aria-label="Nächstes Feld zeigen">💡</button><button id=reset aria-label="Insel neu starten">↻</button><button id=music aria-label="Musik umschalten">▶♫</button></header>
+<main><canvas id=field aria-label="Labyrinth zur Schatztruhe. Tippe für einen Schritt."></canvas></main><footer aria-label="Figur wechseln"></footer>
 <div id=win><h1>Schatz <b>gefunden!</b></h1><canvas width=400 height=400 id=prize></canvas><button id=next>Weiter ▶</button></div>
 <script>
 const $=s=>document.querySelector(s),field=$('#field'),ctx=field.getContext('2d'),colors=['','#ed2443','#ff8720','#ffdb1c','#67ce21','#20bcff','#7539cb','#ef477a','#ed258a','#9393a1','#fff5e9'],dark=['','#961129','#88318d','#df2525','#087036','#1045b3','#3d1868','#4b29a1','#85074a','#363849','#bb1d24'];
@@ -207,16 +201,9 @@ if(j>=0){items.splice(j,1);got++;tone(84);tone(88,.36,.06,.12)}else tone(60+i,.1
 if(z==='T'){won=true;;[72,76,79,84,88,91].forEach((m,i)=>tone(m,.6,.11,.21+i*.13))
 setTimeout(()=>{if(!won)return;$('#win').style.display='flex';c=$('#prize').getContext('2d');c.clearRect(0,0,400,400);for(let i=0;i<12;i++)star(200+174*Math.cos(i*.524),200+174*Math.sin(i*.524),18);hero(n,200,200,300);c=ctx},370)}
 score()}
-const picker=$('#picker')
-function previewHero(){
- c=$('#choose canvas').getContext('2d');c.clearRect(0,0,200,200);hero(n,100,98,195);c=ctx
-}
-previewHero()
-$('#choose').onclick=()=>picker.showModal()
-$('#closePicker').onclick=()=>picker.close()
 $('#hint').onclick=()=>{help=!help;score()}
 function step(dx,dy){
- if(won||picker.open||(!dx&&!dy))return
+ if(won||(!dx&&!dy))return
  // Only the dominant direction counts. Never queue a route or repeat on hold.
  const [a,b]=grid(...(Math.abs(dx)>=Math.abs(dy)?[Math.sign(dx),0]:[0,Math.sign(dy)]))
  move(dirs.findIndex(([u,v])=>a===u&&b===v))
@@ -230,7 +217,7 @@ field.addEventListener('pointerdown',e=>{
  const [a,b]=grid(x,y)
  step(i-a,j-b)
 })
-for(let i=1;i<=10;i++){let b=document.createElement('button'),a=document.createElement('canvas');b.ariaLabel='Superheld '+i;a.width=a.height=200;b.append(a);$('footer').append(b);c=a.getContext('2d');hero(i,100,98,195);c=ctx;if(i===1)b.className='chosen';b.onclick=()=>{sound();tone(70+i);n=i;$('.chosen').className='';b.className='chosen';previewHero();picker.close()}}
+for(let i=1;i<=10;i++){let b=document.createElement('button'),a=document.createElement('canvas');b.ariaLabel='Superheld '+i;a.width=a.height=200;b.append(a);$('footer').append(b);c=a.getContext('2d');hero(i,100,98,195);c=ctx;if(i===1)b.className='chosen';b.onclick=()=>{sound();tone(70+i);n=i;$('.chosen').className='';b.className='chosen'}}
 $('#reset').onclick=()=>{sound();init()};$('#next').onclick=()=>{round++;sound();init()}
 onkeydown=e=>{let i=keys.indexOf(e.key);if(i>=0){e.preventDefault();if(!e.repeat&&!won){sound();step(...dirs[i])}}}
 onresize=resize;document.onvisibilitychange=()=>{if(document.hidden)quiet();else if(on&&ac)sound()}
