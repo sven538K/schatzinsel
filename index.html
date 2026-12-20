@@ -25,8 +25,8 @@ footer .chosen{background:#ffeb65;border-color:#fff;box-shadow:0 5px #ea8300,0 0
 #win{position:fixed;inset:0;background:#03346e88;display:none;align-items:center;justify-content:center;flex-direction:column;gap:4vh}
 #win canvas{height:34vh;max-width:45vw;object-fit:contain}#next{border-radius:100px;background:#ffdd34;padding:.45em 1em;font-size:min(5vh,7vw)}
 @media(max-aspect-ratio:1/1){body{grid-template-rows:9% 69% 22%}main{flex-direction:column}#field{width:100%;height:62%}#pad{width:auto;height:37%;max-width:65vw}#pad #hint{font-size:4vh}footer{display:grid;grid-template-columns:repeat(5,auto);gap:1.6vh 3vw}footer button{width:min(14vw,8vh)}h1{font-size:6vw}}
-</style>
-<canvas id=sea></canvas><header><h1>Schatz<b>insel</b></h1><div id=score><span id=level></span><span id=stars></span></div><button id=reset aria-label="Insel neu starten">↻</button><button id=music aria-label="Musik umschalten">♫</button></header>
+#music{font-size:min(3.2vh,4.2vw)}</style>
+<canvas id=sea></canvas><header><h1>Schatz<b>insel</b></h1><div id=score><span id=level></span><span id=stars></span></div><button id=reset aria-label="Insel neu starten">↻</button><button id=music aria-label="Musik umschalten">▶♫</button></header>
 <main><canvas id=field aria-label="Labyrinth zur Schatztruhe"></canvas><div id=pad></div></main><footer></footer>
 <div id=win><h1>Schatz <b>gefunden!</b></h1><canvas width=400 height=400 id=prize></canvas><button id=next>Weiter ▶</button></div>
 <script>
@@ -126,15 +126,63 @@ for(let [a,b] of items){let u=a*100+50,v=b*100+45+4*Math.sin(t+a);oval(u,b*100+7
 let p=Math.min(1,(now-start)/210),k=Math.sin(Math.PI*p),u=50+100*(fromX+(x-fromX)*p),v=45+100*(fromY+(y-fromY)*p)
 oval(u,v+37,40,11,'#8e491a55');hero(n,u,v-6-14*k+2*Math.sin(t),100,k)
 requestAnimationFrame(frame)}
-let ac,on=true,beat=0,timer;
-function tone(m,d=.24,vol=.05,delay=0){
-if(!on||!ac||!m)return;let o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+delay;o.frequency.value=440*2**((m-69)/12);o.type='sine';g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.014);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.02)}
+let ac,on=true;
+const musicButton=$('#music');
+// Render the tune once as a PCM clip so Safari can play it as regular media.
+function song(){
+ const hz=22050,step=6174,length=step*32,data=new Float32Array(length)
+ function note(i,m,gain,duration){
+  if(!m)return
+  const w=2*Math.PI*440*2**((m-69)/12)/hz
+  for(let j=0;j<hz*duration;j++){
+   const k=(i*step+j)%length,t=j/hz
+   data[k]+=gain*Math.min(1,t/.012)*Math.exp(-5*t/duration)*(1-t/duration)*(Math.sin(j*w)+.15*Math.sin(j*w*2))
+  }
+ }
+ ;[72,76,79,0,81,79,76,0,74,77,81,0,79,77,74,0,76,79,84,83,81,0,76,0,77,74,71,74,72,0,0,0].forEach((m,i)=>note(i,m,.19,.55))
+ ;[48,55,53,60,50,57,55,62,48,55,45,52,53,55,48,55].forEach((m,i)=>note(i*2,m,.15,.72))
+ const buf=new ArrayBuffer(44+length*2),v=new DataView(buf)
+ function str(i,s){for(let j=0;j<s.length;j++)v.setUint8(i+j,s.charCodeAt(j))}
+ str(0,'RIFF');v.setUint32(4,buf.byteLength-8,true);str(8,'WAVEfmt ')
+ v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true)
+ v.setUint32(24,hz,true);v.setUint32(28,hz*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true)
+ str(36,'data');v.setUint32(40,length*2,true)
+ data.forEach((s,i)=>v.setInt16(44+i*2,Math.round(s*32767),true))
+ return new Blob([buf],{type:'audio/wav'})
+}
+const tune=new Audio(URL.createObjectURL(song()))
+tune.loop=true
+function statusSound(){
+ const playing=on&&!tune.paused
+ musicButton.textContent=playing?'🔊':on?'▶♫':'🔇'
+ musicButton.setAttribute('aria-label',playing?'Ton ausschalten':'Ton starten')
+ musicButton.setAttribute('aria-pressed',String(playing))
+}
+tune.onplaying=tune.onpause=tune.onerror=statusSound
 function sound(){
-if(!on)return;
-if(!ac){let A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();
-timer=setInterval(()=>{if(!on||document.hidden)return;
-let i=beat++%32;let m=[72,76,79,0,81,79,76,0,74,77,81,0,79,77,74,0,76,79,84,83,81,0,76,0,77,74,71,74,72,0,0,0][i];tone(m,.44,.037);if(i%2===0)tone([48,55,53,60,50,57,55,62,48,55,45,52,53,55,48,55][i/2],.54,.046)},280)}
-ac.resume()}
+ if(!on||document.hidden)return
+ if(tune.paused)tune.play().catch(statusSound)
+ try{
+  const A=window.AudioContext||window.webkitAudioContext
+  if(A&&(!ac||ac.state==='closed'))ac=new A()
+  if(ac&&ac.state!=='running')ac.resume().catch(()=>{})
+ }catch{}
+}
+function quiet(){
+ tune.pause()
+ if(ac&&ac.state==='running')ac.suspend().catch(()=>{})
+ statusSound()
+}
+musicButton.onclick=()=>{
+ if(on&&!tune.paused){on=false;quiet()}
+ else{on=true;sound();tone(79);tone(84,.3,.065,.14)}
+ statusSound()
+}
+document.addEventListener('click',e=>{if(!musicButton.contains(e.target))sound()},true)
+document.addEventListener('touchend',e=>{if(!musicButton.contains(e.target))sound()},{passive:true})
+statusSound()
+function tone(m,d=.24,vol=.05,delay=0){
+if(!on||!ac||ac.state!=="running"||!m)return;let o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+delay;o.frequency.value=440*2**((m-69)/12);o.type='sine';g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.014);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.02)}
 function move(i){
 if(won)return;last=performance.now();let [a,b]=dirs[i],z=cell(x+a,y+b);if(!z||z==='#')return
 fromX=x;fromY=y;x+=a;y+=b;start=last;
@@ -151,8 +199,8 @@ if(i===-1){b.id='hint';b.textContent='💡';b.ariaLabel='Weg zeigen';b.onclick=(
 buttons[i]=b;b.ariaLabel=['Hoch','Links','Rechts','Runter'][i];b.innerHTML='<svg viewBox="0 0 64 64"><path transform="rotate('+[0,-90,90,180][i]+' 32 32)" d="M27 5 Q32 0 37 5 L60 30 Q64 37 56 37 H44 V55 Q44 61 38 61 H26 Q20 61 20 55 V37 H8 Q0 37 4 30Z"/></svg>'
 b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);press(i)};b.onpointercancel=b.onpointerup=b.onlostpointercapture=release}
 for(let i=1;i<=10;i++){let b=document.createElement('button'),a=document.createElement('canvas');b.ariaLabel='Superheld '+i;a.width=a.height=200;b.append(a);$('footer').append(b);c=a.getContext('2d');hero(i,100,98,195);c=ctx;if(i===1)b.className='chosen';b.onclick=()=>{sound();tone(70+i);n=i;$('.chosen').className='';b.className='chosen'}}
-$('#reset').onclick=()=>{sound();init()};$('#next').onclick=()=>{round++;sound();init()};$('#music').onclick=e=>{on=!on;e.currentTarget.textContent=on?'♫':'🔇';if(on)sound();else ac?.suspend()}
+$('#reset').onclick=()=>{sound();init()};$('#next').onclick=()=>{round++;sound();init()}
 onkeydown=e=>{let i=keys.indexOf(e.key);if(i>=0){e.preventDefault();if(!e.repeat&&!won)press(i)}}
-onkeyup=e=>{if(keys.indexOf(e.key)===held)release()};onblur=release;onresize=resize;document.onvisibilitychange=()=>{release();if(document.hidden)ac?.suspend();else if(on)ac?.resume()}
+onkeyup=e=>{if(keys.indexOf(e.key)===held)release()};onblur=release;onresize=resize;document.onvisibilitychange=()=>{release();if(document.hidden)quiet();else if(on&&ac)sound()}
 init();requestAnimationFrame(frame)
 if(location.protocol==="https:" && "serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});</script></html>
