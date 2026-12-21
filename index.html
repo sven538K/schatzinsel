@@ -45,8 +45,10 @@ footer .chosen{background:#ffeb65;border-color:#fff;box-shadow:0 5px #ea8300,0 0
  #win h1{font-size:8vw}
  #win canvas{width:min(65vw,34vh);height:auto;max-width:none;aspect-ratio:1}
 }
+#kaneHome{display:grid;place-items:center;aspect-ratio:1;width:clamp(42px,7vmin,67px);border:3px solid white;box-shadow:0 5px #1667af;border-radius:32%;background:linear-gradient(white,#dcf6ff)}
+@media(max-width:365px){header{padding:0;gap:2px}header button,#kaneHome{width:39px;height:40px}#score{font-size:12px;padding:4px;gap:2px}}
 </style>
-<canvas id=sea></canvas><header><h1>Schatz<b>insel</b></h1><div id=score><select id=islands aria-label="Insel auswählen"></select><span id=level></span><span id=stars></span></div><button id=hint aria-pressed=false aria-label="Nächstes Feld zeigen">💡</button><button id=reset aria-label="Insel neu starten">↻</button><button id=music aria-label="Musik umschalten">▶♫</button></header>
+<canvas id=sea></canvas><header><a id="kaneHome" href="./kanes-world/" aria-label="Kane’s World"><svg width="66%" height="66%" viewBox="0 0 32 32" fill="#10397c"><path d="M1 14 16 1l15 13-3 3-2-2v14h-7v-9h-6v9H6V15l-2 2Z"/></svg></a><h1>Schatz<b>insel</b></h1><div id=score><select id=islands aria-label="Insel auswählen"></select><span id=level></span><span id=stars></span></div><button id=hint aria-pressed=false aria-label="Nächstes Feld zeigen">💡</button><button id=reset aria-label="Insel neu starten">↻</button><button id=music aria-label="Musik umschalten">▶♫</button></header>
 <main><canvas id=field aria-label="Labyrinth zur Schatztruhe. Tippe für einen Schritt."></canvas></main><footer aria-label="Figur wechseln"></footer>
 <div id=win><h1>Schatz <b>gefunden!</b></h1><canvas width=400 height=400 id=prize></canvas><button id=next>Weiter ▶</button></div>
 <script>
