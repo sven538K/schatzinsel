@@ -1,7 +1,7 @@
 <!doctype html><html lang="de"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./apple.png"><meta name="theme-color" content="#20ccdf"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Schatzinsel"><title>Schatzinsel • Numberblocks</title>
 <style>
 *{box-sizing:border-box;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-body{margin:0;height:100vh;height:100dvh;background:radial-gradient(ellipse at 40% 30%,#7ef9ed,#20ccdf 60%,#098bdb);font:900 20px ui-rounded,'Arial Rounded MT Bold',system-ui;color:white;overflow:hidden;padding:max(8px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-left)) max(4px,env(safe-area-inset-bottom));display:grid;grid-template-rows:clamp(48px,8vmin,78px) minmax(0,1fr) calc(var(--tile)*1.25 + 16px);--tile:min(8.7vw,8.5vh);grid-template-columns:minmax(0,1fr);justify-items:center}
+body{margin:0;height:100vh;height:100dvh;background:radial-gradient(ellipse at 40% 30%,#7ef9ed,#20ccdf 60%,#098bdb);font:900 20px ui-rounded,'Arial Rounded MT Bold',system-ui;color:white;overflow:hidden;padding:max(8px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));display:grid;grid-template-rows:clamp(48px,8vmin,78px) minmax(0,1fr) calc(var(--tile)*1.25 + 16px);--tile:min(8.7vw,8.5vh);grid-template-columns:minmax(0,1fr);justify-items:center}
 #sea{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
 header,footer,main{width:100%;min-width:0;min-height:0;display:flex;align-items:center;justify-content:space-between}
 h1{margin:0;font-size:min(5.1vw,7.2vh);letter-spacing:-.05em;transform:rotate(-3deg);color:#fff;-webkit-text-stroke:.13em #104582;paint-order:stroke fill;text-shadow:0 .105em #104582,0 .16em #0865a5}b{color:#ffdc38}
@@ -18,7 +18,7 @@ header h1{font-size:min(5.2vw,5.6vmin)}
 #hint[aria-pressed=true]{background:#ffde40}
 footer{justify-content:center;gap:min(1vw,1.3vh)}
 footer button{width:var(--tile);height:calc(var(--tile)*1.08);position:relative;background:linear-gradient(#fff,#bfefff);border-width:clamp(1px,.28vw,3px)}
-footer canvas{position:absolute;width:116%;height:116%;bottom:0;pointer-events:none}
+footer canvas{position:absolute;width:116%;height:116%;object-fit:contain;bottom:0;pointer-events:none}
 footer .chosen{background:#ffeb65;border-color:#fff;box-shadow:0 5px #ea8300,0 0 0 min(.45vw,5px) #ffcf14;transform:translateY(-8%)}
 #win{position:fixed;inset:0;background:#03346e88;display:none;align-items:center;justify-content:center;flex-direction:column;gap:4vh}
 #win canvas{height:34vh;max-width:45vw;object-fit:contain}#next{border-radius:100px;background:#ffdd34;padding:.45em 1em;font-size:min(5vh,7vw)}
@@ -28,6 +28,23 @@ footer .chosen{background:#ffeb65;border-color:#fff;box-shadow:0 5px #ea8300,0 0
 #islands{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:18px;touch-action:manipulation}
 #score:focus-within{outline:3px solid #ffdc38}
 @media(max-width:600px){header h1{display:none}}
+@media (orientation:portrait) and (max-width:600px){
+ body{
+  --tile:clamp(44px,min(15.6vw,7.6vh),78px);
+  --tile:clamp(44px,min(15.6vw,7.6dvh),78px);
+  grid-template-rows:54px minmax(0,1fr) calc(2 * var(--tile) + 32px)
+ }
+ header{padding:0 1.5vw}
+ header button{width:44px;height:44px;font-size:23px}
+ #score{font-size:clamp(13px,3.8vw,19px);gap:.3em;padding:.3em .55em}
+ #music{font-size:17px}
+ footer{display:grid;grid-template-columns:repeat(5,var(--tile));grid-template-rows:repeat(2,var(--tile));gap:14px 3vw;align-content:center}
+ footer button{height:var(--tile);border-width:2px}
+ footer canvas{width:110%;height:110%}
+ footer .chosen{box-shadow:0 4px #ea8300,0 0 0 3px #ffcf14;transform:translateY(-3%)}
+ #win h1{font-size:8vw}
+ #win canvas{width:min(65vw,34vh);height:auto;max-width:none;aspect-ratio:1}
+}
 </style>
 <canvas id=sea></canvas><header><h1>Schatz<b>insel</b></h1><div id=score><select id=islands aria-label="Insel auswählen"></select><span id=level></span><span id=stars></span></div><button id=hint aria-pressed=false aria-label="Nächstes Feld zeigen">💡</button><button id=reset aria-label="Insel neu starten">↻</button><button id=music aria-label="Musik umschalten">▶♫</button></header>
 <main><canvas id=field aria-label="Labyrinth zur Schatztruhe. Tippe für einen Schritt."></canvas></main><footer aria-label="Figur wechseln"></footer>
@@ -169,13 +186,13 @@ oval(-6,4,8,8,'#9b481f');oval(7,7,8,8,'#c66a20');c.restore()}
 function resize(){
 let s=$('#sea');s.width=innerWidth;s.height=innerHeight;c=s.getContext('2d')
 for(let i=0;i<220;i++){let u=Math.random()*s.width,v=Math.random()*s.height;c.strokeStyle='#ffffff44';c.lineWidth=3;c.beginPath();c.moveTo(u,v);c.quadraticCurveTo(u+7,v+6,u+14,v);c.quadraticCurveTo(u+21,v+6,u+28,v);c.stroke()}
-tall=field.clientHeight>field.clientWidth
+tall=innerHeight>innerWidth
 cols=tall?m.length:m[0].length;rows=tall?m[0].length:m.length
 const [,light,shade,edge,base,sand,sand2]=themes[zone(round)]
 W=layer.width=field.width=Math.round(field.clientWidth*Math.min(devicePixelRatio,2));H=layer.height=field.height=Math.round(field.clientHeight*Math.min(devicePixelRatio,2))
 const bw=cols*100,bh=rows*100
 let sx=W/(bw+96),sy=H/(bh+99)
-sx=Math.min(sx,sy*1.35);sy=Math.min(sy,sx*1.35)
+if(tall){sx=sy=Math.min(sx,sy)}else{sx=Math.min(sx,sy*1.35);sy=Math.min(sy,sx*1.35)}
 const transform=[sx,0,0,sy,(W-bw*sx)/2,(H-bh*sy)/2]
 c=layer.getContext('2d');c.setTransform(...transform)
 box(-35,-29,bw+70,bh+72,70,'#ffffffaa','#a0fff9',12)
@@ -305,5 +322,7 @@ for(let i=1;i<=10;i++){let b=document.createElement('button'),a=document.createE
 $('#reset').onclick=()=>{sound();init()};$('#next').onclick=()=>{round=(round+1)%maps.length;sound();init()}
 onkeydown=e=>{if(e.target===selector)return;let i=keys.indexOf(e.key);if(i>=0){e.preventDefault();if(!e.repeat&&!won){sound();step(...dirs[i])}}}
 onresize=resize;document.onvisibilitychange=()=>{if(document.hidden)quiet();else if(on&&ac)sound()}
-init();requestAnimationFrame(frame)
+init();
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(resize).observe(field)
+requestAnimationFrame(frame)
 if(location.protocol==="https:" && "serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});</script></html>
