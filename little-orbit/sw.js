@@ -1,7 +1,7 @@
-const key='little-orbit-1'
-const files=['./','./index.html','./sky.js','./worlds.js','./crew.js','./pluto.js','./game.js','./manifest.webmanifest']
+const key='little-orbit-2'
+const files=['./','./index.html','./sky.js','./worlds.js','./crew.js','./pluto.js','./game.js?v=station2','./manifest.webmanifest']
 self.oninstall=e=>e.waitUntil(caches.open(key).then(cache=>cache.addAll(files)).then(()=>self.skipWaiting()))
-self.onactivate=e=>e.waitUntil(self.clients.claim())
+self.onactivate=e=>e.waitUntil(Promise.all([self.clients.claim(),caches.delete('little-orbit-1')]))
 self.onfetch=e=>{
  if(!e.request.url.startsWith(self.registration.scope)||e.request.method!=='GET')return
  e.respondWith((async()=>{
